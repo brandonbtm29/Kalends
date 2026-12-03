@@ -25,10 +25,30 @@
     </div>
     <nav class="sidenav" aria-label="Settings">
       {% for key, label, href, tabs in sections %}
-      <a href="{{ href }}" {% if section == key %}aria-current="page"{% endif %}>{{ label }}{% if key == 'meetings' and pending_requests %} <span class="count">{{ pending_requests }}</span>{% endif %}</a>
-      {% if key == 'sharing' %}{% for aid, a in cfg.audiences.items() %}
-      <a class="sub" href="/audiences/{{ aid }}" {% if nav == 'audience' and aid_current == aid %}aria-current="page"{% endif %}>{{ a.title }}</a>
-      {% endfor %}{% endif %}
+      {% if tabs %}
+      {# a section with pages: its own link, an arrow that opens and closes its pages (admin.js keeps the choice) #}
+      {% set open = (nav_prefs or {}).get(key, section == key) %}
+      <div class="navgroup">
+        <div class="navhead">
+          <a href="{{ href }}" {% if section == key %}aria-current="true"{% endif %}>{{ label }}{% if key == 'meetings' and pending_requests %} <span class="count">{{ pending_requests }}</span>{% endif %}</a>
+          <button type="button" class="navtoggle" data-group="{{ key }}" aria-expanded="{{ 'true' if open else 'false' }}" aria-controls="nav-{{ key }}" aria-label="{{ label }} pages" title="Show or hide the {{ label }} pages"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <div class="navsub" id="nav-{{ key }}"{% if not open %} hidden{% endif %}>
+          {% for tkey, tlabel, thref in tabs %}
+          <a class="sub" href="{{ thref }}" {% if section_tab == tkey and nav != 'audience' %}aria-current="{{ 'page' if nav == tkey else 'true' }}"{% endif %}>{{ tlabel }}{% if tkey == 'requests' and pending_requests %} <span class="count">{{ pending_requests }}</span>{% endif %}</a>
+          {% if tkey == 'sharing' and cfg.audiences %}
+          <div class="navaud">
+            {% for aid, a in cfg.audiences.items() %}
+            <a class="sub" href="/audiences/{{ aid }}" {% if nav == 'audience' and aid_current == aid %}aria-current="page"{% endif %}>{{ a.title }}</a>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <a href="{{ href }}" {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endif %}
       {% endfor %}
     </nav>
     <a class="version" href="/setup#updates">Kalends {{ version }}{% if update %} <span class="dot-new" title="Version {{ update.release.version }} is available">update</span>{% endif %}</a>

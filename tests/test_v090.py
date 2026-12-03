@@ -56,7 +56,8 @@ def test_each_page_shows_its_sections_tabs(panel):
         assert current_tab(html) == path, path
     html = c.get("/settings").text
     assert ">This computer<" in html and ">General<" in html
-    assert re.search(r'href="/sharing" aria-current="page">Sharing', c.get("/rules").text)
+    # since 0.16.2 the section is marked "true" and the page itself "page" (in the sidebar group)
+    assert re.search(r'href="/sharing" aria-current="true">Sharing', c.get("/rules").text)
 
 
 def test_detail_pages_use_a_breadcrumb_not_tabs(panel):
@@ -64,7 +65,7 @@ def test_detail_pages_use_a_breadcrumb_not_tabs(panel):
     for path in ("/audiences/coworkers", "/calendars/lab"):
         html = c.get(path).text
         assert tabs(html) == [] and 'class="crumb"' in html, path
-    assert 'href="/sharing" aria-current="page"' in c.get("/audiences/coworkers").text
+    assert 'href="/sharing" aria-current="true"' in c.get("/audiences/coworkers").text
 
 
 def test_audience_page_tabs(panel):

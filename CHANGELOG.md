@@ -8,6 +8,18 @@ notes come from the matching section below.
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-02
+
+### Changed
+- **The sidebar's sections open and close.** Calendars, Sharing, Meetings and Settings each list
+  their pages under them (your audiences sit under Sharing › Audiences), and the arrow beside a
+  section shows or hides them. The section you're in opens by itself; a section you open or close
+  stays that way in that browser. Narrow screens keep one row of sections, with the pages as tabs.
+
+### Fixed
+- When the mail server refuses the sign-in, the message now says what Proton Mail Bridge needs:
+  the password Bridge shows, not your Proton password.
+
 ## [0.16.1] - 2026-11-25
 
 ### Fixed

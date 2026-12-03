@@ -187,7 +187,7 @@ With **People**, each person gets their own link instead, so cutting off one per
 
 ### Your own view
 
-Kalends makes a **My calendar** audience for you automatically; it's first under **Sharing** in the menu. It shows every calendar in full detail, including events marked private or caught by privacy rules, with no hours limit. It stays locked (its links say "not found") until you give it a password, which should be different from your settings-panel password.
+Kalends makes a **My calendar** audience for you automatically; it's first under **Sharing › Audiences** in the menu. It shows every calendar in full detail, including events marked private or caught by privacy rules, with no hours limit. It stays locked (its links say "not found") until you give it a password, which should be different from your settings-panel password.
 
 - **On any device:** its link works like any audience page, so you don't need Tailscale on.
 - **On your phone's calendar:** its subscription link merges Google, Outlook, iCloud and your Kalends calendars into one. Under *What you see*, leave out calendars your phone already has so they don't show twice, or take a calendar off the page entirely.

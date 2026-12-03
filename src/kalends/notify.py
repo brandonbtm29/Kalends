@@ -333,7 +333,10 @@ def _safe_error(exc: Exception) -> str:
     text = f"{type(exc).__name__}: {exc}"
     text = re.sub(r"https?://\S+", "<link>", text)
     if isinstance(exc, smtplib.SMTPAuthenticationError):
-        return "The mail server refused the username or password (for Gmail, use an app password)."
+        return (
+            "The mail server refused the username or password (for Gmail, use an app password; "
+            "for Proton Mail Bridge, the password Bridge shows, not your Proton password)."
+        )
     if isinstance(exc, ssl.SSLCertVerificationError):
         return "The server's certificate isn't trusted (self-signed, expired or made out to another name)."
     if isinstance(exc, ssl.SSLError) and (

@@ -189,6 +189,27 @@
     });
   }
 
+  // Sidebar groups open and close with their arrow. The choice is kept in a cookie (e.g.
+  // "sharing:0|calendars:1"), so the next page is drawn the same way without a jump.
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".navtoggle");
+    if (!btn) return;
+    var open = btn.getAttribute("aria-expanded") !== "true";
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    var pages = document.getElementById(btn.getAttribute("aria-controls") || "");
+    if (pages) pages.hidden = !open;
+    var prefs = {};
+    var m = document.cookie.match(/(?:^|;\s*)kalends_nav=([^;]*)/);
+    (m ? m[1].split("|") : []).forEach(function (part) {
+      var kv = part.split(":");
+      if (kv[0] && (kv[1] === "0" || kv[1] === "1")) prefs[kv[0]] = kv[1];
+    });
+    prefs[btn.getAttribute("data-group")] = open ? "1" : "0";
+    var value = Object.keys(prefs).map(function (k) { return k + ":" + prefs[k]; }).join("|");
+    document.cookie = "kalends_nav=" + value + "; Path=/; Max-Age=31536000; SameSite=Strict" +
+      (location.protocol === "https:" ? "; Secure" : "");
+  });
+
   // Select a link's text when its box is clicked, for easy manual copying.
   document.addEventListener("focusin", function (e) {
     if (e.target.matches(".copyrow input[readonly]")) e.target.select();

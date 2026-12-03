@@ -217,6 +217,20 @@ DETAIL_PAGES = {
     "person": "people",
 }
 TAB_SECTION = {tab: key for key, _, _, tabs in SECTIONS for tab, _, _ in tabs} | {"overview": "overview"}
+NAV_COOKIE = "kalends_nav"  # which sidebar groups this browser opened or closed, e.g. "sharing:0|calendars:1"
+
+
+def nav_prefs(request: Request) -> dict[str, bool]:
+    """The sidebar groups this browser opened (True) or closed (False); others follow the page."""
+    groups = {key for key, _, _, tabs in SECTIONS if tabs}
+    prefs = {}
+    for part in request.cookies.get(NAV_COOKIE, "")[:200].split("|"):
+        key, _, value = part.partition(":")
+        if key in groups and value in ("0", "1"):
+            prefs[key] = value == "1"
+    return prefs
+
+
 AUDIENCE_TABS = [
     ("access", "Link & access"),
     ("see", "What they see"),
@@ -463,6 +477,7 @@ def create_admin_app(rt: Runtime) -> FastAPI:
             "flash": FLASH.get(request.query_params.get("ok", "")),
             "nav": nav,
             "sections": SECTIONS,
+            "nav_prefs": nav_prefs(request),
             "section": section,
             "section_tab": tab,
             "section_label": next((lbl for k, lbl, _, _ in SECTIONS if k == section), ""),
