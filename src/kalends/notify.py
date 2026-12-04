@@ -335,8 +335,13 @@ def _safe_error(exc: Exception) -> str:
     if isinstance(exc, smtplib.SMTPAuthenticationError):
         return (
             "The mail server refused the username or password (for Gmail, use an app password; "
-            "for Proton Mail Bridge, the password Bridge shows, not your Proton password)."
+            "for Proton Mail Bridge, the password Bridge on this computer shows: each computer's Bridge "
+            "has its own, and it isn't your Proton password)."
         )
+    if isinstance(exc, smtplib.SMTPConnectError) and b"IMAP" in (
+        exc.smtp_error if isinstance(exc.smtp_error, bytes) else str(exc.smtp_error).encode()
+    ):
+        return "That port is for reading mail (IMAP), not sending: use the SMTP port (Bridge: 1025)."
     if isinstance(exc, ssl.SSLCertVerificationError):
         return "The server's certificate isn't trusted (self-signed, expired or made out to another name)."
     if isinstance(exc, ssl.SSLError) and (

@@ -38,7 +38,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from . import webpush
+from . import fileops, webpush
 from .config import AppConfig, AudienceCfg, Level, PersonCfg
 from .events import Event
 from .notify import Note, Notifier, panel_address
@@ -170,7 +170,7 @@ class _JsonFile:
                 fh.write(text)
             if os.name != "nt":
                 os.chmod(tmp, 0o600)
-            os.replace(tmp, self.path)
+            fileops.replace(tmp, self.path)
         except OSError as exc:
             log.warning("couldn't save %s: %s", self.path.name, exc)
 

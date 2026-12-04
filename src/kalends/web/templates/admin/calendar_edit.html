@@ -41,7 +41,9 @@
       <span class="hint">Audiences use the group's level unless you set this calendar on its own.</span>
     </label>
     {% endif %}
-    {% if row.cal.local %}
+    {% if row.cal.school %}
+    <p class="hint span2">Kalends writes this calendar from your school's academic calendar. <a href="/school#dates">Pick its dates on the School page</a>.</p>
+    {% elif row.cal.local %}
     <p class="hint span2">A Kalends calendar. <a href="/my-calendars/{{ row.id }}">Add and edit its events</a>.</p>
     {% else %}
     <label><span>Replace feed link <span class="muted">(leave blank to keep)</span></span>

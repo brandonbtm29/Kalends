@@ -26,6 +26,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from . import fileops
+
 POINTER = "settings_location.json"
 ENV_VAR = "KALENDS_SETTINGS_DIR"
 # Files kept beside config.yaml (besides config.yaml and .env). updates.backup_settings saves these too.
@@ -117,7 +119,7 @@ def _copy(src: Path, dst: Path) -> None:
         shutil.copytree(src, tmp)
     else:
         shutil.copy2(src, tmp)
-    os.replace(tmp, dst)
+    fileops.replace(tmp, dst)
 
 
 def change(app_config: Path, new_folder: str | Path | None) -> Moved:

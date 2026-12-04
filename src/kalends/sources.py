@@ -17,6 +17,7 @@ from pathlib import Path
 
 import httpx
 
+from . import fileops
 from .config import AppConfig
 
 log = logging.getLogger("kalends.sources")
@@ -135,7 +136,7 @@ class FeedCache:
             tmp = self._disk_path(cid).with_suffix(".tmp")
             with tmp.open("w", encoding="utf-8", newline="") as fh:
                 fh.write(text)
-            tmp.replace(self._disk_path(cid))
+            fileops.replace(tmp, self._disk_path(cid))
         except OSError as exc:
             log.warning("could not write cache for %s: %s", cid, exc)
 

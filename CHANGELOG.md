@@ -8,6 +8,21 @@ notes come from the matching section below.
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-12-04
+
+### Added
+- **School dates calendar.** On the School page, tick the dates from your school's academic
+  calendar you want as all-day events (deadlines, graduation application, commencement, any term
+  date), and choose graduate dates, undergraduate dates or both when the page has a Career column.
+  They go on a calendar named School dates that starts out hidden from every audience. Kalends
+  rewrites it when the school changes its page; ignored rows stay out.
+
+### Fixed
+- Saving a settings file tries again for a moment when another program has it open, as
+  Syncthing can while it syncs the settings folder ("Access is denied" on Windows).
+- Mail-server errors and the Email settings say which Proton Mail Bridge to use: the one on this
+  computer (each computer's Bridge has its own password), and its SMTP port, not the IMAP one.
+
 ## [0.16.2] - 2026-12-02
 
 ### Changed

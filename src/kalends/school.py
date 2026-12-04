@@ -28,6 +28,7 @@ from pathlib import Path
 
 import httpx
 
+from . import fileops
 from .config import AppConfig, PeriodCfg, TermCfg
 from .events import Event, parse_events
 from .school_page import MAX_PAGE, SEASON, Row, expected_year, looks_like_page, read_tables
@@ -480,7 +481,7 @@ class SchoolMemory:
             fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=".school-", suffix=".tmp")
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 fh.write(text)
-            os.replace(tmp, self.path)
+            fileops.replace(tmp, self.path)
         except OSError as exc:
             log.warning("couldn't save %s: %s", self.path.name, exc)
 
@@ -565,6 +566,117 @@ class SchoolMemory:
             if self.data.get("unseen"):
                 self.data["unseen"] = False
                 self._save()
+
+
+# -- the School dates calendar: the dates you pick, as all-day events ------------------------------
+
+_DEADLINE = re.compile(r"\blast\s+day\s+to\b|\bdeadline\b|\bdue\b", re.I)
+_SHORT = re.compile(_SUB.pattern + r"|\bintersession\b", re.I)
+_TERM_ROLES = ("start", "end", "exams", "break", "closed", "shorter session", "classes held", "between terms")
+
+
+def date_key(title: str) -> str:
+    """What a date is picked by: its name, the same in every term and year."""
+    return re.sub(r"\s+", " ", title).strip().casefold()[:200]
+
+
+def careers_of(career: str | None) -> frozenset[str]:
+    """'G/U' -> {G, U}; 'Graduate' -> {G}; nothing -> {} (a date for everyone)."""
+    if not career:
+        return frozenset()
+    text = career.upper()
+    found = set()
+    if "UNDERGRAD" in text:
+        found.add("U")
+        text = text.replace("UNDERGRAD", " ")
+    if "GRAD" in text:
+        found.add("G")
+    words = set(re.split(r"[^A-Z]+", text))
+    found |= {c for c in ("G", "U") if c in words}
+    return frozenset(found)
+
+
+def for_careers(row: Row, careers) -> bool:
+    """Is this row for one of the chosen careers? Rows that don't say are for everyone."""
+    mine = careers_of(row.career)
+    return not mine or bool(mine & set(careers))
+
+
+@dataclass
+class DateChoice:
+    """One line of the School dates checklist: a date by name, in every term it appears."""
+
+    key: str
+    title: str
+    kind: str  # "deadlines", "other" or "terms" (already used by school mode)
+    short: bool  # about a shorter session (5, 7, 8 or 10 weeks, intersession)
+    careers: frozenset[str]
+    spans: list[tuple[date, date]] = field(default_factory=list)
+
+    def next_span(self, today: date) -> tuple[date, date] | None:
+        later = [s for s in self.spans if s[1] >= today]
+        return min(later) if later else (max(self.spans) if self.spans else None)
+
+
+def date_choices(reading: Reading | None, careers=("G", "U")) -> list[DateChoice]:
+    """Every dated row of the school's calendar, one choice per name, for the chosen careers."""
+    if reading is None:
+        return []
+    by: dict[str, DateChoice] = {}
+    for r in reading.rows:
+        if not r.first or r.role == "ignored" or not for_careers(r, careers):
+            continue
+        k = date_key(r.title)
+        ch = by.get(k)
+        if ch is None:
+            short = bool(_SHORT.search(r.title)) and not _MAIN.search(r.title)
+            ch = by[k] = DateChoice(k, r.title, "other", short, frozenset())
+        ch.careers |= careers_of(r.career)
+        span = (r.first, r.last or r.first)
+        if span not in ch.spans:
+            ch.spans.append(span)
+        if r.role in _TERM_ROLES:
+            ch.kind = "terms"
+        elif ch.kind != "terms" and _DEADLINE.search(r.title):
+            ch.kind = "deadlines"
+    for ch in by.values():
+        ch.spans.sort()
+    return sorted(by.values(), key=lambda c: (c.short, min(c.spans), c.title.casefold()))
+
+
+def school_dates_ics(reading: Reading | None, cfg: AppConfig) -> str:
+    """The School dates calendar: the picked dates, all day, for the chosen careers."""
+    import hashlib as _h
+
+    import icalendar
+
+    dates = cfg.school.dates
+    picked = set(dates.picked)
+    cal = icalendar.Calendar()
+    cal.add("prodid", "-//Kalends//School dates//EN")
+    cal.add("version", "2.0")
+    cal.add("x-wr-calname", "School dates")
+    seen: set[tuple[str, date, date]] = set()
+    where = f"From {cfg.school.name}'s academic calendar" if cfg.school.name else "From the academic calendar"
+    for r in sorted(reading.rows if reading else [], key=lambda r: (r.first or date.min, r.title)):
+        if not r.first or r.role == "ignored" or not for_careers(r, dates.careers):
+            continue
+        k = date_key(r.title)
+        last = r.last or r.first
+        if k not in picked or (k, r.first, last) in seen:
+            continue
+        seen.add((k, r.first, last))
+        ev = icalendar.Event()
+        ev.add("uid", _h.sha256(f"{k}|{r.first}|{last}".encode()).hexdigest()[:24] + "@kalends-school")
+        ev.add("dtstamp", datetime(2000, 1, 1, tzinfo=UTC))  # fixed: unchanged dates, same file
+        ev.add("summary", r.title)
+        ev.add("dtstart", r.first)
+        ev.add("dtend", last + timedelta(days=1))
+        ev.add("transp", "TRANSPARENT")  # a deadline doesn't make you busy
+        about = [x for x in (_label(r), r.career) if x]
+        ev.add("description", " · ".join([*about, where]))
+        cal.add_component(ev)
+    return cal.to_ical().decode("utf-8")
 
 
 def source_id(url: str | None) -> str:

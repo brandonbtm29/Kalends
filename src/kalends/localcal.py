@@ -19,6 +19,8 @@ from zoneinfo import ZoneInfo
 
 import icalendar
 
+from . import fileops
+
 log = logging.getLogger("kalends.localcal")
 
 FOLDER = "local-calendars"
@@ -95,7 +97,7 @@ def _write(path: Path, cal: icalendar.Calendar) -> None:
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".cal-", suffix=".tmp")
     with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
         fh.write(data)
-    os.replace(tmp, path)
+    fileops.replace(tmp, path)
 
 
 def create(path: Path, name: str) -> None:
@@ -119,7 +121,7 @@ def retire(path: Path) -> Path | None:
         return None
     dest = path.parent / "deleted" / f"{path.stem}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.ics"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    os.replace(path, dest)
+    fileops.replace(path, dest)
     return dest
 
 

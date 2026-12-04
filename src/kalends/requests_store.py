@@ -17,6 +17,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from . import fileops
+
 log = logging.getLogger("kalends.requests")
 
 STATUSES = ("pending", "accepted", "declined", "countered", "cancelled")
@@ -199,7 +201,7 @@ class RequestStore:
             fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=".requests-", suffix=".tmp")
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 fh.write(payload)
-            os.replace(tmp, self.path)
+            fileops.replace(tmp, self.path)
             try:
                 os.chmod(self.path, 0o600)
             except OSError:

@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from datetime import UTC, date, datetime, time, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from . import fileops
 from .conferencing import VideoCalls
 from .config import ALL_WEEKS, AppConfig, AudienceCfg
 from .events import Event, collect_events
 from .policy import VisibleEvent, visible_events
-from .school import SchoolCalendar, SchoolMemory
+from .school import SchoolCalendar, SchoolMemory, school_dates_ics
 from .sources import FeedCache
 
 
@@ -98,6 +100,29 @@ class Kalends:
         """Re-read a Kalends calendar's file after it was edited."""
         if calendar_id in self.cfg.calendars:
             self.cache.refresh(calendar_id, None)
+
+    def update_school_dates(self) -> bool:
+        """Write the School dates calendar's file from the school's calendar; True if it changed."""
+        cid = next((c for c, cal in self.cfg.calendars.items() if cal.school), None)
+        if cid is None:
+            return False
+        path = Path(self.cfg.calendars[cid].url)
+        reading = self.school.reading
+        if reading is None and path.is_file():
+            return False  # the school's page isn't read yet: keep the dates already there
+        text = school_dates_ics(reading, self.cfg)
+        try:
+            if path.read_bytes() == text.encode("utf-8"):  # bytes: the file keeps iCalendar's CRLF line ends
+                return False
+        except OSError:
+            pass
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        with tmp.open("w", encoding="utf-8", newline="") as fh:  # keep the CRLF line ends
+            fh.write(text)
+        fileops.replace(tmp, path)
+        self.reload_local(cid)
+        return True
 
     def now(self) -> datetime:
         """The current moment (tests pin it, like :meth:`today`)."""

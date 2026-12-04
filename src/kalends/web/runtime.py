@@ -49,6 +49,7 @@ class Runtime:
         )
         self.reload_error: str | None = None
         self._stamp = self._file_stamp()
+        self.school_dates()
 
     def _file_stamp(self) -> tuple:
         if self.store is None:
@@ -86,6 +87,7 @@ class Runtime:
         """Make a freshly saved config live, and fetch any new/changed feeds now."""
         changed = self.kalends.apply(cfg)
         self._stamp = self._file_stamp()
+        self.school_dates()
         self.alerts.prune(cfg)  # a new link or password stops the alerts made through the old one
         if fetch and changed:
             self.refresh(changed)
@@ -119,8 +121,16 @@ class Runtime:
                     cache.refresh(cid, c)
             if calendar_ids is None:
                 self.check_school(c)
+                self.school_dates()
         if calendar_ids is None:
             self.alerts.after_refresh()
+
+    def school_dates(self) -> None:
+        """Keep the School dates calendar's file in step with the school's calendar and your picks."""
+        try:
+            self.kalends.update_school_dates()
+        except Exception as exc:  # never let it stop a refresh or a save
+            log.warning("couldn't write the School dates calendar: %s", exc)
 
     def check_school(self, client: httpx.Client, force: bool = False) -> None:
         """Re-read the school's calendar, and say so when the school changed it."""

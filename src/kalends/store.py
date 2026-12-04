@@ -24,6 +24,7 @@ from typing import Any
 
 import yaml
 
+from . import fileops
 from .config import (
     CONFIG_VERSION,
     AppConfig,
@@ -133,6 +134,26 @@ class Draft:
         if color:
             node["color"] = color.strip()
         self.calendars[cid] = node
+        return cid
+
+    def add_school_calendar(self, color: str | None = None) -> str:
+        """The School dates calendar (one at most), hidden from every audience until you choose."""
+        from .localcal import FOLDER
+
+        for cid, node in self.calendars.items():
+            if isinstance(node, dict) and node.get("school"):
+                return cid
+        cid = make_id("School dates", self.calendars)
+        node: dict[str, Any] = {"name": "School dates", "url": f"{FOLDER}/{cid}.ics", "school": True}
+        if color:
+            node["color"] = color.strip()
+        self.calendars[cid] = node
+        for aud in self.audiences.values():
+            if isinstance(aud, dict):
+                levels = aud.get("calendars")
+                if not isinstance(levels, dict):
+                    levels = aud["calendars"] = {}
+                levels[cid] = "hidden"
         return cid
 
     def set_calendar_share(self, cid: str, on: bool, rotate: bool = False) -> None:
@@ -484,7 +505,7 @@ def _atomic_write(path: Path, text: str, private: bool = False) -> None:
         fh.write(text)
     if private:
         _restrict(tmp)
-    os.replace(tmp, path)
+    fileops.replace(tmp, path)
 
 
 def _restrict(path: Path) -> None:

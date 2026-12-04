@@ -69,7 +69,7 @@ from ..policy import rule_matches
 from ..render.periods import build_heat, build_month
 from ..render.week import PALETTE_SIZE, build_week, fmt_day, fmt_range, fmt_time
 from ..requests_store import MeetingRequest
-from ..school import check_link, fmt_span
+from ..school import check_link, date_choices, date_key, fmt_span
 from ..sources import USER_AGENT, normalize_url
 from ..store import Draft, _env_name, finish_setup
 from .app import COMMON_ZONES, VIEW_LABELS
@@ -1147,7 +1147,7 @@ def create_admin_app(rt: Runtime) -> FastAPI:
                 node.pop("label", None)
             if v["color"]:
                 node["color"] = v["color"]
-            if v["url"] and not node.get("local"):
+            if v["url"] and not node.get("local") and not node.get("school"):
                 d.set_secret(node, "url", v["url"], _env_name("CAL", cid, "URL"))
             if v["marker"]:
                 node["marker"] = v["marker"]
@@ -1170,7 +1170,7 @@ def create_admin_app(rt: Runtime) -> FastAPI:
         if not sess:
             return to_login()
         cal = cfg().calendars.get(cid)
-        path = Path(cal.url) if cal and cal.local else None
+        path = Path(cal.url) if cal and (cal.local or cal.school) else None
         await save(lambda d: d.remove_calendar(cid))
         if path:
             await run_in_threadpool(localcal.retire, path)
@@ -2881,10 +2881,34 @@ def create_admin_app(rt: Runtime) -> FastAPI:
                 "fmt_span": fmt_span,
                 "test": test,
                 "error": error,
+                "dates": school_dates_ctx(reading, today),
             },
             sess,
             status,
         )
+
+    def school_dates_ctx(reading, today) -> dict:
+        """The School dates checklist: what can be picked, grouped, with the next date of each."""
+        dates = cfg().school.dates
+        choices = date_choices(reading, dates.careers)
+        groups = [
+            ("deadlines", "Deadlines", "Add, drop and withdraw dates, applications, grades due."),
+            ("other", "Other dates", "Commencement, last day of classes and the like."),
+            ("terms", "Term dates", "School mode already shows these; pick any you want as events too."),
+        ]
+        return {
+            "calendar": next((cid for cid, c in cfg().calendars.items() if c.school), None),
+            "careers": dates.careers,
+            "has_careers": bool(reading and any(r.career for r in reading.rows)),
+            "picked": set(dates.picked),
+            "count": sum(1 for c in choices if c.key in dates.picked),
+            "groups": [
+                {"key": k, "title": t, "hint": h, "choices": [c for c in choices if c.kind == k]}
+                for k, t, h in groups
+                if any(c.kind == k for c in choices)
+            ],
+            "today": today,
+        }
 
     ROLE_TEXT = {
         "start": "Term starts",
@@ -2999,6 +3023,39 @@ def create_admin_app(rt: Runtime) -> FastAPI:
 
         await save(mutate)
         return done("/school?review=open#review", "saved")
+
+    @app.post("/school/dates")
+    async def school_dates_save(request: Request):
+        """The School dates calendar: on or off, whose dates, and which ones."""
+        sess, form = await checked_form(request)
+        if not sess:
+            return to_login()
+        reading = rt.kalends.school.reading
+        known = {date_key(r.title) for r in reading.rows} if reading else set()
+        shown = {date_key(str(x)) for x in form.getlist("shown")}
+        ticked = [k for k in (date_key(str(x)) for x in form.getlist("pick")) if k in known]
+        # picks hidden by the career boxes stay picked
+        picked = [k for k in cfg().school.dates.picked if k not in shown] + ticked
+        careers = [c for c in ("G", "U") if form.get(f"career_{c}") == "on"]
+        if form.get("has_careers") != "1":
+            careers = list(cfg().school.dates.careers)
+        on = form.get("calendar") == "on"
+        existing = next((cid for cid, c in cfg().calendars.items() if c.school), None)
+        color = next_color()
+
+        def mutate(d: Draft) -> None:
+            node = d.section("school")
+            node["dates"] = {"picked": picked, "careers": careers}
+            if on and existing is None:
+                d.add_school_calendar(color)
+            elif not on and existing is not None:
+                d.remove_calendar(existing)
+
+        old_file = Path(cfg().calendars[existing].url) if existing is not None and not on else None
+        await save(mutate)
+        if old_file is not None:
+            await run_in_threadpool(localcal.retire, old_file)
+        return done("/school#dates", "saved")
 
     @app.post("/school/changes/seen")
     async def school_changes_seen(request: Request):

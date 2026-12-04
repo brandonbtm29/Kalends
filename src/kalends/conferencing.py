@@ -38,6 +38,7 @@ from urllib.parse import urlencode
 
 import httpx
 
+from . import fileops
 from .sources import USER_AGENT
 
 log = logging.getLogger("kalends.video")
@@ -159,7 +160,7 @@ class Accounts:
                 fh.write(text)
             if os.name != "nt":
                 os.chmod(tmp, 0o600)
-            os.replace(tmp, self.path)
+            fileops.replace(tmp, self.path)
         except OSError:
             log.exception("couldn't save %s", self.path.name)
             try:

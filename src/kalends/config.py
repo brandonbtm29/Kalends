@@ -130,6 +130,7 @@ class CalendarCfg(_Strict):
     local: bool = False  # a Kalends calendar: events made in the panel, kept in a file beside the config
     share: bool = False  # local calendars: offer a full-detail subscription link
     share_slug: str | None = None  # that link's secret part
+    school: bool = False  # School dates: Kalends writes it from the dates you pick on the School page
 
     @field_validator("color")
     @classmethod
@@ -834,6 +835,28 @@ class TermCfg(_Strict):
         return self
 
 
+class SchoolDatesCfg(_Strict):
+    """The School dates calendar: dates from the school's calendar you chose to see as events."""
+
+    picked: list[str] = Field(default_factory=list)  # the dates' names (see school.date_key)
+    careers: list[str] = Field(default_factory=lambda: ["G", "U"])  # graduate and/or undergraduate rows
+
+    @field_validator("picked")
+    @classmethod
+    def _picked(cls, v: list[str]) -> list[str]:
+        out: list[str] = []
+        for item in v:
+            item = re.sub(r"\s+", " ", str(item)).strip().casefold()[:200]
+            if item and item not in out:
+                out.append(item)
+        return out[:300]
+
+    @field_validator("careers")
+    @classmethod
+    def _careers(cls, v: list[str]) -> list[str]:
+        return [c for c in ("G", "U") if c in {str(x).strip().upper() for x in v}]
+
+
 class SchoolCfg(_Strict):
     """School mode: know the semester, its breaks and exam weeks."""
 
@@ -846,6 +869,7 @@ class SchoolCfg(_Strict):
     class_calendars: list[str] = Field(default_factory=list)  # calendars with your classes
     pause_classes: bool = True  # hide class events during breaks and between terms
     show_viewers: bool = True  # viewers see "Fall 2026 · Week 7" and break days
+    dates: SchoolDatesCfg = Field(default_factory=SchoolDatesCfg)  # the School dates calendar
 
     @field_validator("name", "calendar_url")
     @classmethod

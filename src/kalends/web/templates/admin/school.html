@@ -158,6 +158,40 @@
 </section>
 
 {% if reading %}
+<section class="panel" id="dates">
+  <h2>School dates calendar</h2>
+  <p class="muted">Tick the dates from {{ sc.name or "your school" }}&rsquo;s calendar you want to see as all-day events. They go on a calendar of their own, <strong>School dates</strong>, which every audience starts out not seeing; choose who sees it on the Sharing pages.</p>
+  <form method="post" action="/school/dates" class="form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="check"><input type="checkbox" name="calendar" {% if dates.calendar %}checked{% endif %}> Show the dates I tick as the School dates calendar</label>
+    {% if dates.calendar %}<p class="hint">Its colour and name: <a href="/calendars/{{ dates.calendar }}">calendar settings</a>.</p>{% endif %}
+    {% if dates.has_careers %}
+    <input type="hidden" name="has_careers" value="1">
+    <fieldset class="checks">
+      <legend>Whose dates <span class="muted small">(the page&rsquo;s Career column; G/U counts for both)</span></legend>
+      <label class="check"><input type="checkbox" name="career_G" {% if 'G' in dates.careers %}checked{% endif %}> Graduate (G)</label>
+      <label class="check"><input type="checkbox" name="career_U" {% if 'U' in dates.careers %}checked{% endif %}> Undergraduate (U)</label>
+    </fieldset>
+    {% endif %}
+    {% for g in dates.groups %}
+    <fieldset class="datepicks">
+      <legend>{{ g.title }} <span class="muted small">{{ g.hint }}</span></legend>
+      <ul class="datelist">
+        {% for c in g.choices %}
+        {% set nxt = c.next_span(dates.today) %}
+        <li><input type="hidden" name="shown" value="{{ c.key }}"><label class="check"><input type="checkbox" name="pick" value="{{ c.key }}" {% if c.key in dates.picked %}checked{% endif %}> <span>{{ c.title }}{% if c.short %} <span class="kind">shorter session</span>{% endif %} <span class="muted small nowrap">{% if nxt %}{{ 'next' if nxt[1] >= dates.today else 'last' }} {{ fmt_span(nxt[0], nxt[1]) }}{% endif %}{% if c.spans | length > 1 %} · {{ c.spans | length }} dates{% endif %}</span></span></label></li>
+        {% endfor %}
+      </ul>
+    </fieldset>
+    {% else %}
+    <p class="muted">No dates for {{ 'those careers' if dates.has_careers else 'now' }}.</p>
+    {% endfor %}
+    <div class="actions"><button type="submit">Save School dates</button><span class="hint">{{ dates.count }} ticked. Changing whose dates updates the list after you save.</span></div>
+  </form>
+</section>
+{% endif %}
+
+{% if reading %}
 <section class="panel" id="review">
   <h2>What Kalends read</h2>
   {% set used = reading.rows | selectattr('role', 'in', ['start', 'end', 'exams', 'break', 'closed']) | list %}

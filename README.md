@@ -249,7 +249,7 @@ A table of ticks decides which of these go to which way of reaching you. By defa
 | --- | --- | --- |
 | **Phone** | the free [ntfy](https://ntfy.sh) app | Kalends suggests a random topic; subscribe to it in the app. Tapping a notification opens the settings panel (with Tailscale on). |
 | **Browser** | a browser on your computer or phone | Press **Turn on notifications in this browser** in each browser you want them in. On iPhone and iPad, add the settings panel to your Home Screen first and turn them on from there. Messages are encrypted so only that browser can read them. |
-| **Email** | an email account with SMTP | For Gmail: turn on 2-Step Verification, create an app password, use `smtp.gmail.com`, port 587. Proton Mail Bridge on the same computer: `127.0.0.1`, Bridge's port (usually 1025), STARTTLS, and the username and password Bridge shows. Can also email requesters a confirmation and your answer, with a calendar file. |
+| **Email** | an email account with SMTP | For Gmail: turn on 2-Step Verification, create an app password, use `smtp.gmail.com`, port 587. Proton Mail Bridge on the same computer: `127.0.0.1`, Bridge's SMTP port (usually 1025, not the IMAP one), STARTTLS, and the username and password from Bridge on that computer (each computer's Bridge has its own password). Can also email requesters a confirmation and your answer, with a calendar file. |
 | **Discord** | a server you manage | Channel settings › Integrations › Webhooks › New Webhook › Copy Webhook URL. |
 
 Each has a **Send a test** button. Topics, passwords, webhook links and the browser-notification signing key are stored in `.env`, never in `config.yaml`. Your browsers are listed on the page (with **Remove**); a browser that turns notifications off is forgotten by itself.
@@ -287,6 +287,8 @@ Kalends works out the terms from names like "Start of term", "Classes begin", "L
 Kalends checks the calendar for changes (web pages every few hours, since they don't say when they change). When the school moves a date or adds a new year, the School page and the Overview say what changed, and you get a notification if you've set one up on **Notifications**. Terms that are over stay known after they drop off the school's page. What it read last is kept in `school-state.json` beside your config.
 
 Then tick the calendars that hold your classes. During breaks and between terms their events are hidden (handy when a class series runs straight through Thanksgiving), and viewers see the term, the week number and break days. Untick **Show viewers** to keep the term info to yourself.
+
+**School dates calendar** turns dates from the school's calendar into all-day events of their own. Tick the ones you care about (add, drop and withdraw deadlines, the graduation application, commencement, grades due, or any term date); each tick covers that date in every term and year the page lists. If the page has a Career column, choose graduate dates, undergraduate dates or both. Kalends keeps them on a calendar named **School dates** (in `local-calendars/` beside your config, rewritten when the school's page changes), which starts out hidden from every audience: choose who sees it on the Sharing pages, as with any calendar.
 
 ## Detail levels
 

@@ -15,6 +15,8 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+from .. import fileops
+
 log = logging.getLogger("kalends.state")
 FLUSH_SECONDS = 60
 
@@ -66,7 +68,7 @@ class SeenStore:
             fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=".state-", suffix=".tmp")
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 fh.write(payload)
-            os.replace(tmp, self.path)
+            fileops.replace(tmp, self.path)
         except OSError as exc:
             log.warning("couldn't save %s: %s", self.path.name, exc)
 
