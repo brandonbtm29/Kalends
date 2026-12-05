@@ -2,10 +2,11 @@
 {% block title %}{{ view.title }} · {{ view.range_label }}{% endblock %}
 
 {% block body %}
-<main class="page">
+<main class="page{% if calbar %} wide{% endif %}">
   {% include "_top.html" %}
   {% if day_note %}<p class="day-note">{{ day_note }}</p>{% endif %}
-  {% include "_week.html" %}
+  {% if calbar %}<div class="withbar">{% include "_calbar.html" %}<div class="viewarea">{% include "_week.html" %}</div></div>
+  {% else %}{% include "_week.html" %}{% endif %}
   {% include "_foot.html" %}
 </main>
 {% endblock %}

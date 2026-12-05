@@ -155,19 +155,40 @@ class Kalends:
         return evs
 
     def view(
-        self, audience: AudienceCfg, start: datetime, end: datetime, tz: ZoneInfo | None = None
+        self,
+        audience: AudienceCfg,
+        start: datetime,
+        end: datetime,
+        tz: ZoneInfo | None = None,
+        skip: frozenset[str] = frozenset(),
     ) -> list[VisibleEvent]:
+        """What ``audience`` sees between ``start`` and ``end``.
+
+        ``skip``: calendars to leave out first (the ones you untick on your own page), so a
+        merged event still shows if a copy of it is on a calendar you kept.
+        """
         if tz is None or tz.key == self.cfg.timezone:
-            return visible_events(self.cfg, audience, self.events_between(start, end), start, end)
-        # Another zone's days don't line up with ours: fetch a day either side, then clip.
-        pad = timedelta(days=1)
-        own = self.cfg.tz
-        events = self.events_between(
-            datetime.combine((start - pad).astimezone(own).date(), time.min, tzinfo=own),
-            datetime.combine((end + pad).astimezone(own).date(), time.min, tzinfo=own),
-        )
+            events = self.events_between(start, end)
+        else:
+            # Another zone's days don't line up with ours: fetch a day either side, then clip.
+            pad = timedelta(days=1)
+            own = self.cfg.tz
+            events = self.events_between(
+                datetime.combine((start - pad).astimezone(own).date(), time.min, tzinfo=own),
+                datetime.combine((end + pad).astimezone(own).date(), time.min, tzinfo=own),
+            )
+        if skip:
+            events = [e for e in events if e.calendar_id not in skip]
+        if tz is None or tz.key == self.cfg.timezone:
+            return visible_events(self.cfg, audience, events, start, end)
         return visible_events(self.cfg, audience, events, start, end, tz)
 
-    def week(self, audience: AudienceCfg, start_day: date, tz: ZoneInfo | None = None) -> list[VisibleEvent]:
+    def week(
+        self,
+        audience: AudienceCfg,
+        start_day: date,
+        tz: ZoneInfo | None = None,
+        skip: frozenset[str] = frozenset(),
+    ) -> list[VisibleEvent]:
         s, e = week_range(start_day, self.cfg, tz)
-        return self.view(audience, s, e, tz)
+        return self.view(audience, s, e, tz, skip)

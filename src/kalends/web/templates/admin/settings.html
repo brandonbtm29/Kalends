@@ -85,7 +85,7 @@
     <h2>Who can open this settings panel</h2>
     <label><span>Tailscale accounts <span class="muted">(optional, one per line)</span></span>
       <textarea name="allowed_users" rows="3" placeholder="you@example.com" spellcheck="false">{{ cfg.admin.allowed_tailscale_users | join('\n') }}</textarea>
-      <span class="hint">If set, only these Tailscale logins can reach this panel, in addition to the admin password. Leave empty to allow any device on your tailnet.</span>
+      <span class="hint">If set, only these Tailscale logins can reach this panel through Tailscale, in addition to the admin password. On the Kalends computer itself, the Kalends shortcut (this panel's own address, {{ cfg.admin.host }}:{{ cfg.admin.port }}) still opens it. Leave empty to allow any device on your tailnet.{% if ts_login %} You're using <strong>{{ ts_login }}</strong> now.{% elif direct %} You opened this page on this computer directly, so it doesn't come with a Tailscale account.{% endif %}</span>
     </label>
   </section>
   <div class="actions"><button type="submit">Save settings</button></div>

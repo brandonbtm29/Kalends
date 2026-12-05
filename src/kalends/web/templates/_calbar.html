@@ -1,0 +1,25 @@
+{# Your own page only: tick calendars on and off. Remembered in this browser; changes nothing else. #}
+<aside class="calbar" aria-label="Calendars">
+  <details open>
+    <summary><span class="caltitle">Calendars</span>{% if calbar.hidden %} <span class="calcount">{{ calbar.hidden }} of {{ calbar.total }} hidden</span>{% endif %}</summary>
+    <form class="calform" method="get" action="{{ here }}">
+      <input type="hidden" name="cals" value="1">
+      {% for sec in calbar.sections %}
+      <fieldset>
+        <legend>{{ sec.name }}</legend>
+        {% for c in sec.items %}
+        <label class="cal {{ c.color_class }}{% if not c.shown %} off{% endif %}" style="{% if c.color %}--ev: {{ c.color }};{% endif %}" title="{{ c.title }}">
+          <input type="checkbox" name="show" value="{{ c.key }}"{% if c.shown %} checked{% endif %}>
+          <span class="n">{{ c.label }}</span>{% if c.marker %}<span class="mk-key" aria-hidden="true">{{ c.marker }}</span>{% endif %}
+        </label>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+      <div class="calactions">
+        <button type="submit" class="small calapply">Show</button>
+        {% if calbar.hidden %}<a href="{{ here }}?cals=all">Show all</a>{% endif %}
+      </div>
+    </form>
+    <p class="calnote">Only changes what this page shows, in this browser.</p>
+  </details>
+</aside>

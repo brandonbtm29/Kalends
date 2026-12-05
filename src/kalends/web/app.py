@@ -36,6 +36,7 @@ from ..render.periods import build_heat, build_month
 from ..render.week import DAY_NAMES, build_week, fmt_day, fmt_time
 from ..render.xlsx import month_to_xlsx, week_to_xlsx
 from ..requests_store import MAX_PENDING_PER_VIEWER, MeetingRequest, RequestStore
+from . import calbar
 from .auth import (
     SESSION_DAYS,
     LoginLimiter,
@@ -293,8 +294,38 @@ def create_app(
             "manifest_url": f"{v.base}/manifest.webmanifest",
             "term_label": None,
             "school_days": {},
+            "calbar": None,
             **zone_ctx(request, v, tz),
         }
+
+    def unticked(request: Request, v: Viewer) -> frozenset[str]:
+        """Calendars you unticked on your own page in this browser (always none elsewhere)."""
+        return calbar.hidden_ids(g.cfg, v.audience, request.cookies.get(calbar.COOKIE))
+
+    def bar_ctx(v: Viewer, skip: frozenset[str]) -> dict:
+        return {"calbar": calbar.build(g.cfg, v.audience, skip)} if v.audience.self_view else {}
+
+    def remember_ticks(request: Request, v: Viewer) -> Response:
+        """The sidebar form: remember what's unticked, then show the same page without the query."""
+        q = request.query_params
+        shown = None if q.get("cals") == "all" else q.getlist("show")
+        value = calbar.cookie_value(g.cfg, v.audience, shown)
+        resp = RedirectResponse(request.url.path, status_code=303)
+        if value:
+            resp.set_cookie(
+                calbar.COOKIE,
+                value,
+                max_age=365 * 86400,
+                path=v.base,
+                secure=g.cfg.server.secure_cookies,
+                httponly=True,
+                samesite="lax",
+            )
+        else:
+            resp.delete_cookie(
+                calbar.COOKIE, path=v.base, secure=g.cfg.server.secure_cookies, httponly=True, samesite="lax"
+            )
+        return resp
 
     # -- routes -------------------------------------------------------------------
 
@@ -1089,6 +1120,8 @@ def create_app(
             return resp
         if not authed(request, v):
             return to_login(v, f"{view}/{day}")
+        if "cals" in request.query_params and aud.self_view:
+            return remember_ticks(request, v)
         zone = display_zone(request, v)
         first = seen.get(v.seen_key) is None
         seen.touch(v.seen_key)
@@ -1110,7 +1143,8 @@ def create_app(
         if start != d:
             return RedirectResponse(f"{v.base}/week/{start.isoformat()}", status_code=303)
         today = g.today_in(tz)
-        view = build_week(c, aud, start, g.week(aud, start, tz), today, tz)
+        skip = unticked(request, v)
+        view = build_week(c, aud, start, g.week(aud, start, tz, skip), today, tz)
         prev_w, next_w = start - timedelta(weeks=1), start + timedelta(weeks=1)
         this = week_start(today, c)
         ctx = common_ctx(request, v, tz, "week") | {
@@ -1124,6 +1158,7 @@ def create_app(
             "excel_label": "Download this week (Excel)",
             "hour_px": 44,
             **g.school.viewer_context(start, start + timedelta(days=7), start),
+            **bar_ctx(v, skip),
         }
         return templates.TemplateResponse(request, "week.html", ctx)
 
@@ -1133,7 +1168,8 @@ def create_app(
         if not lo <= d <= hi:
             return RedirectResponse(f"{v.base}/day/{lo if d < lo else hi}", status_code=303)
         today = g.today_in(tz)
-        events = g.view(aud, *day_range(d, d + timedelta(days=1), tz), tz)
+        skip = unticked(request, v)
+        events = g.view(aud, *day_range(d, d + timedelta(days=1), tz), tz, skip)
         view = build_week(c, aud, d, events, today, tz, n_days=1)
         prev_d, next_d = d - timedelta(days=1), d + timedelta(days=1)
         note = None
@@ -1154,6 +1190,7 @@ def create_app(
             "day_note": note,
             "hour_px": 52,
             **g.school.viewer_context(d, d + timedelta(days=1), d),
+            **bar_ctx(v, skip),
         }
         return templates.TemplateResponse(request, "week.html", ctx)
 
@@ -1171,7 +1208,8 @@ def create_app(
         # Only fetch what this audience may see.
         q0, q1 = max(first, lo), min(end, hi + timedelta(days=1))
         s, e = day_range(q0, q1, tz)
-        events = g.view(aud, s, e, tz)
+        skip = unticked(request, v)
+        events = g.view(aud, s, e, tz, skip)
         today = g.today_in(tz)
         prev_first, next_first = add_months(first, -step), add_months(first, step)
         this_first, _ = period_bounds(kind, today)
@@ -1183,6 +1221,7 @@ def create_app(
             "week_link": "week" in aud.views,
             "week_lo": week_start(lo, c),
             "week_hi": hi,
+            **bar_ctx(v, skip),
         }
         if kind == "month":
             view = build_month(c, aud, first, events, today, (lo, hi), tz)

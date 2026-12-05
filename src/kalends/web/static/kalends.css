@@ -380,3 +380,34 @@ a.dchip:hover { border-color: var(--accent); }
 .req-form ol { padding-left: 20px; }
 .req-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .req-form h2:not(:first-of-type) { margin-top: 16px; }
+
+/* Your own page: calendars to tick on and off, beside the view (like Apple Calendar's list) */
+.page.wide { max-width: 1480px; }
+.withbar { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 16px; }
+.withbar .viewarea > .legend:first-child, .withbar .viewarea > .grid:first-child { margin-top: 0; }
+.calbar { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; font-size: 14px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 10px 10px; }
+.calbar summary { list-style: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 6px 8px; cursor: default; }
+.calbar summary::-webkit-details-marker { display: none; }
+.calbar .caltitle { font-weight: 650; }
+.calbar .calcount { font-size: 12px; color: var(--faint); }
+.calbar fieldset { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; }
+.calbar legend { padding: 0 6px; margin: 0 0 2px; font-size: 12px; font-weight: 600; color: var(--faint); }
+.calbar label.cal { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 6px; border-radius: 6px; color: var(--ink); font-size: 14px; line-height: 1.3; cursor: pointer; }
+.calbar label.cal:hover { background: color-mix(in srgb, var(--ev) 10%, transparent); }
+.calbar label.cal input { accent-color: var(--ev); width: 16px; height: 16px; margin: 0; flex: none; cursor: pointer; }
+.calbar label.cal .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calbar label.cal.off .n { color: var(--muted); }
+.calbar .calactions { display: flex; align-items: center; gap: 12px; padding: 0 6px; font-size: 13px; }
+.calbar .calactions button { margin: 0; }
+.calbar .calnote { margin: 8px 6px 0; font-size: 12px; color: var(--faint); }
+@media (max-width: 760px) {
+  .withbar { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+  .calbar { position: static; max-height: none; padding: 10px; }
+  .calbar summary { padding-bottom: 0; cursor: pointer; }
+  .calbar summary::after { content: "▾"; color: var(--muted); margin-left: auto; }
+  .calbar details[open] summary { padding-bottom: 8px; }
+  .calbar details[open] summary::after { content: "▴"; }
+  .calbar .calcount { margin-left: 8px; }
+}
+@media print { .calbar { display: none; } .withbar { display: block; } }

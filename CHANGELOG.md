@@ -8,6 +8,27 @@ notes come from the matching section below.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-05
+
+### Added
+- **A calendars list on your own page** (My calendar), like the one in Apple Calendar: every
+  calendar with its colour and a tick box, grouped by account (the part of a name before " | ",
+  so "iCloud | Personal" sits under iCloud). Untick a calendar to see your schedule without it,
+  in the day, week, month, quarter and year views; an event that's also on a calendar you kept
+  still shows. The choice is kept in that browser and changes nothing else: not your settings,
+  the subscription link, downloads or anyone else's page. On a phone the list folds away under
+  **Calendars**.
+
+### Changed
+- The School dates calendar shows on your own page from the start (you can untick it there);
+  every other audience still starts without it.
+- **Limiting the settings panel to your Tailscale accounts no longer shuts out the Kalends
+  shortcut** on the Kalends computer. The shortcut opens the panel at its own address
+  (`127.0.0.1:8001`), which doesn't go through Tailscale, so it never came with an account;
+  such visits are now let through (they still need the admin password). Every visit through
+  `tailscale serve` still needs a listed account, whatever it claims to be. The Settings page
+  says which Tailscale account you're using.
+
 ## [0.16.3] - 2026-12-04
 
 ### Added

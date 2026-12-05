@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import os
@@ -368,6 +369,37 @@ def test_feed(url: str, cfg: AppConfig) -> dict[str, Any]:
     }
 
 
+# Headers `tailscale serve` always sets on what it forwards, replacing any a visitor sent.
+SERVE_HEADERS = (
+    "x-forwarded-for",
+    "x-forwarded-proto",
+    "x-forwarded-host",
+    "tailscale-user-login",
+    "tailscale-headers-info",
+)
+LOOPBACK_NAMES = {"127.0.0.1", "localhost", "::1"}
+
+
+def direct_visit(request: Request) -> bool:
+    """Opened on the Kalends computer itself at the panel's own address (as the Kalends shortcut
+    does), not through `tailscale serve`.
+
+    Serve forwards from 127.0.0.1 too, but it always sets X-Forwarded-For and X-Forwarded-Proto
+    (replacing what a visitor sends) and adds the Tailscale-User headers, so nothing that came
+    through it looks like this. It keeps a visitor's Host header, so Host alone proves nothing.
+    """
+    try:
+        if not request.client or not ipaddress.ip_address(request.client.host).is_loopback:
+            return False
+    except ValueError:
+        return False
+    if any(h in request.headers for h in SERVE_HEADERS):
+        return False
+    host = request.headers.get("host", "")
+    name = host[1:].split("]", 1)[0] if host.startswith("[") else host.rsplit(":", 1)[0]
+    return name.lower() in LOOPBACK_NAMES
+
+
 def create_admin_app(rt: Runtime) -> FastAPI:
     if rt.store is None:
         raise ValueError("the settings panel needs a ConfigStore")
@@ -417,7 +449,7 @@ def create_admin_app(rt: Runtime) -> FastAPI:
         if not request.url.path.startswith("/static/"):
             await run_in_threadpool(rt.reload_if_changed)
         allowed = cfg().admin.allowed_tailscale_users
-        if allowed and not request.url.path.startswith("/static/"):
+        if allowed and not request.url.path.startswith("/static/") and not direct_visit(request):
             login = request.headers.get("Tailscale-User-Login", "")
             if login.lower() not in {u.lower() for u in allowed}:
                 resp = templates.TemplateResponse(
@@ -2021,7 +2053,13 @@ def create_admin_app(rt: Runtime) -> FastAPI:
         return page(
             request,
             "admin/settings.html",
-            {"zones": sorted(zoneinfo.available_timezones()), "error": error, **diagnostics_ctx()},
+            {
+                "zones": sorted(zoneinfo.available_timezones()),
+                "error": error,
+                "ts_login": request.headers.get("Tailscale-User-Login", ""),
+                "direct": direct_visit(request),
+                **diagnostics_ctx(),
+            },
             sess,
             status,
         )

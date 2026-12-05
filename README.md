@@ -75,7 +75,7 @@ iCloud  ─┘               │           ── :8001 settings     ── Tail
 ```
 
 - **Public pages** (port 8000) are what you share. Tailscale **Funnel** puts them on the internet at `https://<pc>.<tailnet>.ts.net`.
-- **The settings panel** (port 8001) is only published with Tailscale **Serve**, which is reachable from devices signed in to *your* tailnet and nobody else, at `https://<pc>.<tailnet>.ts.net:8443`. It also needs its own admin password, and can be limited to specific Tailscale accounts.
+- **The settings panel** (port 8001) is only published with Tailscale **Serve**, which is reachable from devices signed in to *your* tailnet and nobody else, at `https://<pc>.<tailnet>.ts.net:8443`. It also needs its own admin password, and can be limited to specific Tailscale accounts (Settings → *Who can open this settings panel*). With that limit on, the Kalends shortcut on the Kalends computer itself still opens the panel, because it uses the panel's own address (`http://127.0.0.1:8001`) and not Tailscale; every visit through Tailscale needs a listed account.
 - Both listen on `127.0.0.1` only, so nothing on your router is opened.
 
 ## How privacy works
@@ -190,6 +190,7 @@ With **People**, each person gets their own link instead, so cutting off one per
 Kalends makes a **My calendar** audience for you automatically; it's first under **Sharing › Audiences** in the menu. It shows every calendar in full detail, including events marked private or caught by privacy rules, with no hours limit. It stays locked (its links say "not found") until you give it a password, which should be different from your settings-panel password.
 
 - **On any device:** its link works like any audience page, so you don't need Tailscale on.
+- **Calendars list:** beside the page, every calendar is listed with its colour, grouped by account the way Apple Calendar does (the part of a name before " | ", so "iCloud | Personal" sits under iCloud; Kalends' own calendars under Kalends). Untick one to see your schedule without it, in every view. The choice is kept in that browser and changes nothing else: not your settings, the subscription link, downloads or anyone else's page. On a phone, tap **Calendars** to open the list.
 - **On your phone's calendar:** its subscription link merges Google, Outlook, iCloud and your Kalends calendars into one. Under *What you see*, leave out calendars your phone already has so they don't show twice, or take a calendar off the page entirely.
 
 ### Kalends calendars
@@ -288,7 +289,7 @@ Kalends checks the calendar for changes (web pages every few hours, since they d
 
 Then tick the calendars that hold your classes. During breaks and between terms their events are hidden (handy when a class series runs straight through Thanksgiving), and viewers see the term, the week number and break days. Untick **Show viewers** to keep the term info to yourself.
 
-**School dates calendar** turns dates from the school's calendar into all-day events of their own. Tick the ones you care about (add, drop and withdraw deadlines, the graduation application, commencement, grades due, or any term date); each tick covers that date in every term and year the page lists. If the page has a Career column, choose graduate dates, undergraduate dates or both. Kalends keeps them on a calendar named **School dates** (in `local-calendars/` beside your config, rewritten when the school's page changes), which starts out hidden from every audience: choose who sees it on the Sharing pages, as with any calendar.
+**School dates calendar** turns dates from the school's calendar into all-day events of their own. Tick the ones you care about (add, drop and withdraw deadlines, the graduation application, commencement, grades due, or any term date); each tick covers that date in every term and year the page lists. If the page has a Career column, choose graduate dates, undergraduate dates or both. Kalends keeps them on a calendar named **School dates** (in `local-calendars/` beside your config, rewritten when the school's page changes), which starts out hidden from every audience except your own **My calendar**: choose who sees it on the Sharing pages, as with any calendar.
 
 ## Detail levels
 

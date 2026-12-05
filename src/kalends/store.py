@@ -137,7 +137,11 @@ class Draft:
         return cid
 
     def add_school_calendar(self, color: str | None = None) -> str:
-        """The School dates calendar (one at most), hidden from every audience until you choose."""
+        """The School dates calendar (one at most), hidden from every audience until you choose.
+
+        Your own page ("My calendar") is the exception: it shows the dates, and you can untick
+        them in its calendar list.
+        """
         from .localcal import FOLDER
 
         for cid, node in self.calendars.items():
@@ -149,7 +153,7 @@ class Draft:
             node["color"] = color.strip()
         self.calendars[cid] = node
         for aud in self.audiences.values():
-            if isinstance(aud, dict):
+            if isinstance(aud, dict) and not aud.get("self_view"):
                 levels = aud.get("calendars")
                 if not isinstance(levels, dict):
                     levels = aud["calendars"] = {}

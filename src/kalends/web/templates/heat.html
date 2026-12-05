@@ -2,9 +2,10 @@
 {% block title %}{{ aud.title }} · {{ view.label }}{% endblock %}
 
 {% block body %}
-<main class="page">
+<main class="page{% if calbar %} wide{% endif %}">
   {% include "_top.html" %}
-  {% include "_heat.html" %}
+  {% if calbar %}<div class="withbar">{% include "_calbar.html" %}<div class="viewarea">{% include "_heat.html" %}</div></div>
+  {% else %}{% include "_heat.html" %}{% endif %}
   {% include "_foot.html" %}
 </main>
 {% endblock %}

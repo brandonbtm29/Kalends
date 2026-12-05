@@ -3,7 +3,7 @@
 data-ev='{{ {"title": chip.ev.title, "when": (fmt_day(day) ~ (", all day" if chip.ev.all_day else ", " ~ fmt_time(chip.ev.start) ~ " – " ~ fmt_time(chip.ev.end))), "owner": "", "loc": chip.ev.location, "notes": chip.ev.notes, "cal": (chip.ev.calendar_name if chip.ev.calendar_name and chip.ev.level.value != "label" else ""), "mark": chip.ev.marker, "color": chip.color or "", "cls": chip.color_class} | tojson }}' tabindex="0" role="button"
 {%- endmacro %}
 
-  {% if view.legend or view.has_busy %}
+  {% if (view.legend or view.has_busy) and not calbar %}
   <ul class="legend">
     {% for it in view.legend %}
     <li class="{{ it.color_class }}{% if not it.active %} quiet{% endif %}" style="{% if it.color %}--ev: {{ it.color }};{% endif %}"{% if not it.active %} title="Nothing in this {{ 'week' if view.days is defined else 'month' }}"{% endif %}>{% if it.marker %}<span class="mk-key" aria-hidden="true">{{ it.marker }}</span>{% else %}<span class="swatch"></span>{% endif %}{{ it.name }}</li>
